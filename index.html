@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management System</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #ffffff;
+      color: #111111;
+      line-height: 1.45;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+    h2 { margin: 0 0 0.85rem; font-size: 0.95rem; font-weight: 600; }
+    .meta { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; font-size: 0.8rem; color: #666666; }
+    .api-input { width: 220px; padding: 0.25rem 0.5rem; font-size: 0.78rem; color: #333333; }
+    section { margin-bottom: 2rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.65rem;
+    }
+    .toolbar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 680px) { .toolbar { grid-template-columns: 1fr; } }
+    input, select, button {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.875rem;
+      font-family: inherit;
+      border: 1px solid #d4d4d4;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #111111;
+    }
+    input:focus, select:focus { outline: 1px solid #111111; border-color: #111111; }
+    button {
+      background: #111111;
+      color: #ffffff;
+      border-color: #111111;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button:hover { background: #333333; }
+    button.ghost {
+      background: #ffffff;
+      color: #111111;
+      border-color: #d4d4d4;
+      width: auto;
+    }
+    button.ghost:hover { background: #f5f5f5; border-color: #111111; }
+    button.small { padding: 0.25rem 0.55rem; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.5rem;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    th {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #666666;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .status {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border: 1px solid #d4d4d4;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      text-transform: capitalize;
+      color: #333333;
+      background: #f5f5f5;
+    }
+    .actions { display: flex; gap: 0.35rem; }
+    .message { margin-top: 0.5rem; font-size: 0.82rem; color: #555555; min-height: 1.1rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Student Management</h1>
+      <div class="meta">
+        <input id="api-base-input" class="api-input" aria-label="API Base URL" title="API Base URL" />
+        <span id="health-pill">API: checking...</span>
+        <span id="timing-pill">Time: -</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>Add Student</h2>
+      <form id="create-form">
+        <div class="grid">
+          <input id="first_name" required minlength="2" maxlength="50" placeholder="First name" />
+          <input id="last_name" required minlength="2" maxlength="50" placeholder="Last name" />
+          <input id="email" type="email" required minlength="5" maxlength="100" placeholder="Email" />
+          <select id="department" required>
+            <option value="computer_science">Computer Science</option>
+            <option value="engineering">Engineering</option>
+            <option value="business">Business</option>
+            <option value="mathematics">Mathematics</option>
+          </select>
+          <select id="status">
+            <option value="active">Active</option>
+            <option value="graduated">Graduated</option>
+            <option value="suspended">Suspended</option>
+          </select>
+          <button type="submit">Add</button>
+        </div>
+        <div class="message" id="form-message"></div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Students</h2>
+      <div class="toolbar">
+        <input id="filter-search" placeholder="Search name or email..." />
+        <select id="filter-department">
+          <option value="">All Departments</option>
+          <option value="computer_science">Computer Science</option>
+          <option value="engineering">Engineering</option>
+          <option value="business">Business</option>
+          <option value="mathematics">Mathematics</option>
+        </select>
+        <select id="filter-status">
+          <option value="">All Statuses</option>
+          <option value="active">Active</option>
+          <option value="graduated">Graduated</option>
+          <option value="suspended">Suspended</option>
+        </select>
+        <button type="button" class="ghost" id="refresh-btn">Refresh</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Department</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_STORAGE_KEY = "sms_api_base_v2";
+
+    const defaultApiBase = () => {
+      const saved = localStorage.getItem(API_STORAGE_KEY);
+      if (saved) return saved;
+      if (window.location.protocol === "file:" || window.location.port === "3000") {
+        return "http://127.0.0.1:8005/api/v1";
+      }
+      return `${window.location.origin}/api/v1`;
+    };
+
+    let API_BASE = defaultApiBase();
+
+    const apiInput = document.getElementById("api-base-input");
+    const healthPill = document.getElementById("health-pill");
+    const timingPill = document.getElementById("timing-pill");
+    const formMsg = document.getElementById("form-message");
+    const tbody = document.getElementById("students-tbody");
+
+    apiInput.value = API_BASE;
+    apiInput.addEventListener("change", () => {
+      API_BASE = apiInput.value.trim().replace(/\/+$/, "");
+      apiInput.value = API_BASE;
+      localStorage.setItem(API_STORAGE_KEY, API_BASE);
+      formMsg.textContent = "";
+      checkHealth();
+      loadStudents();
+    });
+
+    function updateTiming(res) {
+      const elapsed = res.headers.get("X-Process-Time");
+      if (elapsed) {
+        const formatted = elapsed.endsWith("s") ? elapsed : `${elapsed}s`;
+        timingPill.textContent = `Time: ${formatted}`;
+      }
+    }
+
+    async function parseJsonSafe(res) {
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(`Expected JSON from ${API_BASE} (status ${res.status})`);
+      }
+      return res.json();
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        updateTiming(res);
+        const data = await parseJsonSafe(res);
+        healthPill.textContent = data.status === "ok" ? "API: ok" : "API: degraded";
+      } catch {
+        healthPill.textContent = "API: offline";
+      }
+    }
+
+    async function loadStudents() {
+      try {
+        const params = new URLSearchParams();
+        const search = document.getElementById("filter-search").value.trim();
+        const department = document.getElementById("filter-department").value;
+        const status = document.getElementById("filter-status").value;
+
+        if (search) params.set("search", search);
+        if (department) params.set("department", department);
+        if (status) params.set("status", status);
+
+        const query = params.toString() ? `?${params.toString()}` : "";
+        const res = await fetch(`${API_BASE}/students${query}`);
+        updateTiming(res);
+        const students = await parseJsonSafe(res);
+        renderStudents(students);
+      } catch (error) {
+        formMsg.textContent = error.message;
+        renderStudents([]);
+      }
+    }
+
+    function renderStudents(students) {
+      tbody.innerHTML = "";
+      if (!students.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.style.color = "#666666";
+        cell.textContent = "No students found.";
+        row.appendChild(cell);
+        tbody.appendChild(row);
+        return;
+      }
+
+      for (const s of students) {
+        const row = document.createElement("tr");
+
+        const nameCell = document.createElement("td");
+        nameCell.textContent = `${s.first_name} ${s.last_name}`;
+
+        const emailCell = document.createElement("td");
+        emailCell.textContent = s.email;
+
+        const deptCell = document.createElement("td");
+        deptCell.textContent = s.department.replace("_", " ");
+
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "status";
+        badge.textContent = s.status;
+        statusCell.appendChild(badge);
+
+        const actionCell = document.createElement("td");
+        actionCell.className = "actions";
+
+        const nextStatus = s.status === "active" ? "graduated" : "active";
+        const toggleBtn = document.createElement("button");
+        toggleBtn.className = "ghost small";
+        toggleBtn.textContent = s.status === "active" ? "Graduate" : "Activate";
+        toggleBtn.onclick = () => updateStatus(s.id, nextStatus);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "ghost small";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = () => deleteStudent(s.id);
+
+        actionCell.append(toggleBtn, delBtn);
+        row.append(nameCell, emailCell, deptCell, statusCell, actionCell);
+        tbody.appendChild(row);
+      }
+    }
+
+    async function updateStatus(id, status) {
+      const res = await fetch(`${API_BASE}/students/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      updateTiming(res);
+      await loadStudents();
+    }
+
+    async function deleteStudent(id) {
+      const res = await fetch(`${API_BASE}/students/${id}`, { method: "DELETE" });
+      updateTiming(res);
+      await loadStudents();
+    }
+
+    document.getElementById("create-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      formMsg.textContent = "";
+
+      const payload = {
+        first_name: document.getElementById("first_name").value.trim(),
+        last_name: document.getElementById("last_name").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        department: document.getElementById("department").value,
+        status: document.getElementById("status").value,
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/students`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        updateTiming(res);
+        const data = await parseJsonSafe(res);
+        if (!res.ok) {
+          formMsg.textContent = data.detail ? JSON.stringify(data.detail) : "Validation error";
+          return;
+        }
+        event.target.reset();
+        formMsg.textContent = "Student added.";
+        await loadStudents();
+      } catch (error) {
+        formMsg.textContent = `Request failed: ${error.message}`;
+      }
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", loadStudents);
+    document.getElementById("filter-search").addEventListener("input", loadStudents);
+    document.getElementById("filter-department").addEventListener("change", loadStudents);
+    document.getElementById("filter-status").addEventListener("change", loadStudents);
+
+    checkHealth();
+    loadStudents();
+  </script>
+</body>
+</html>
