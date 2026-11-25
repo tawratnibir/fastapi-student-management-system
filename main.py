@@ -1,23 +1,16 @@
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 
-from app.domain import DomainError
-from app.middleware import (
-    timing_middleware,
-    validation_middleware,
-    verification_middleware,
-)
+from app.middleware.timing import timing_middleware
 from app.routes.students import router as students_router
 
 BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(title="Student Management API", version="0.1.0")
 
-app.middleware("http")(validation_middleware)
-app.middleware("http")(verification_middleware)
 app.middleware("http")(timing_middleware)
 
 app.add_middleware(
@@ -26,19 +19,8 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=[
-        "X-Process-Time",
-        "X-Request-ID",
-        "X-Request-Validated",
-        "X-Verification-Status",
-    ],
+    expose_headers=["X-Process-Time"],
 )
-
-
-@app.exception_handler(DomainError)
-async def domain_error_handler(_request: Request, exc: DomainError) -> JSONResponse:
-    """Translate domain layer exceptions into structured HTTP JSON responses."""
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 
 @app.get("/", include_in_schema=False)
