@@ -5,9 +5,10 @@ A modular Student Management System API built with **FastAPI**, **Pydantic v2**,
 ## Features
 
 - Full student CRUD (`GET`, `POST`, `GET /{id}`, `PATCH`/`PUT /{id}`, `DELETE /{id}`) under `/api/v1/students`
+- Layered architecture separating HTTP routes, domain rules (`app/domain.py`), repository persistence (`app/repository.py`), and JSON storage (`app/storage.py`)
 - Filtering by `status`, `department`, and case-insensitive `search` (first name, last name, or email)
 - Trailing-slash tolerance without `307` redirects
-- Request timing middleware exposing `X-Process-Time` with CORS configured
+- Timing (`X-Process-Time`), request validation (`X-Request-Validated`), and verification (`X-Request-ID`, `X-Verification-Status`, optional `API_VERIFICATION_TOKEN` & `X-Verification-Checksum`) middlewares with CORS configured
 - Path-safe JSON storage (`data/students.json`) resilient to missing, empty, or corrupted files
 - Minimal monochrome HTML/JS client (`index.html`)
 - Automated `unittest` unit + `TestClient` integration tests (`run_tests.py`)
@@ -18,9 +19,13 @@ A modular Student Management System API built with **FastAPI**, **Pydantic v2**,
 fastapi-student-management-system/
 ├── app/
 │   ├── __init__.py
+│   ├── domain.py
 │   ├── middleware/
 │   │   ├── __init__.py
-│   │   └── timing.py
+│   │   ├── timing.py
+│   │   ├── validation.py
+│   │   └── verification.py
+│   ├── repository.py
 │   ├── routes/
 │   │   ├── __init__.py
 │   │   └── students.py
@@ -37,7 +42,9 @@ fastapi-student-management-system/
 ├── test.sh
 ├── index.html
 ├── main.py
+├── prompt.md
 ├── requirements.txt
+├── requirements-lock.txt
 └── run_tests.py
 ```
 
@@ -46,7 +53,7 @@ fastapi-student-management-system/
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-lock.txt
 ```
 
 ## Quick Start (Multi-Terminal)

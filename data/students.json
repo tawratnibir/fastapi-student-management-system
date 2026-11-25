@@ -6,5 +6,13 @@
         "email": "tawratnibir@gmail.com",
         "department": "computer_science",
         "status": "active"
+    },
+    {
+        "id": "ea4e18ac-168b-4182-b3b9-52251cb51f2e",
+        "first_name": "Shohidur",
+        "last_name": "Rahman",
+        "email": "srahmanrahi480@gmail.com",
+        "department": "computer_science",
+        "status": "active"
     }
 ]
