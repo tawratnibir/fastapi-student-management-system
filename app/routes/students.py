@@ -1,8 +1,9 @@
 from typing import Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
+from app.dependencies import require_admin
 from app.schemas import (
     Department,
     StudentCreate,
@@ -12,7 +13,11 @@ from app.schemas import (
 )
 from app.storage import load_data, save_data
 
-router = APIRouter(prefix="/students", tags=["students"])
+router = APIRouter(
+    prefix="/students",
+    tags=["students"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 def _find_student_index(students: list[dict], student_id: str) -> Optional[int]:

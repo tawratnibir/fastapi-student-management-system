@@ -1,13 +1,17 @@
 from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from app.middleware.timing import timing_middleware
-from app.routes.students import router as students_router
-
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+from app.middleware.timing import timing_middleware
+from app.routes.auth import router as auth_router
+from app.routes.student import router as student_router
+from app.routes.students import router as students_router
 
 app = FastAPI(title="Student Management API", version="0.1.0")
 
@@ -35,6 +39,8 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(student_router, prefix="/api/v1")
 app.include_router(students_router, prefix="/api/v1")
 
 if __name__ == "__main__":
