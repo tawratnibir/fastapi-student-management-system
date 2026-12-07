@@ -30,11 +30,22 @@
     .meta { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; font-size: 0.8rem; color: #666666; }
     .api-input { width: 220px; padding: 0.25rem 0.5rem; font-size: 0.78rem; color: #333333; }
     section { margin-bottom: 2rem; }
+    .card {
+      border: 1px solid #e5e5e5;
+      border-radius: 6px;
+      padding: 1.15rem;
+      margin-bottom: 1.5rem;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 0.65rem;
     }
+    .stack { display: flex; flex-direction: column; gap: 0.65rem; max-width: 420px; }
+    .row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .tab-btn { width: auto; padding: 0.35rem 0.75rem; font-size: 0.82rem; }
+    .tab-btn.active { background: #111111; color: #ffffff; border-color: #111111; }
     .toolbar {
       display: grid;
       grid-template-columns: 2fr 1fr 1fr auto;
@@ -61,6 +72,7 @@
       cursor: pointer;
     }
     button:hover { background: #333333; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.ghost {
       background: #ffffff;
       color: #111111;
@@ -94,6 +106,9 @@
     }
     .actions { display: flex; gap: 0.35rem; }
     .message { margin-top: 0.5rem; font-size: 0.82rem; color: #555555; min-height: 1.1rem; }
+    .divider { border-top: 1px solid #e5e5e5; margin: 1rem 0; }
+    .hidden { display: none !important; }
+    .muted { font-size: 0.8rem; color: #666666; }
   </style>
 </head>
 <body>
@@ -107,69 +122,174 @@
       </div>
     </header>
 
-    <section>
-      <h2>Add Student</h2>
-      <form id="create-form">
-        <div class="grid">
-          <input id="first_name" required minlength="2" maxlength="50" placeholder="First name" />
-          <input id="last_name" required minlength="2" maxlength="50" placeholder="Last name" />
-          <input id="email" type="email" required minlength="5" maxlength="100" placeholder="Email" />
-          <select id="department" required>
+    <section id="session-bar" class="card hidden">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <strong id="session-name"></strong>
+          <span class="muted" id="session-email"></span>
+          <span class="status" id="session-role"></span>
+          <span class="status" id="session-verified"></span>
+        </div>
+        <div class="row">
+          <button type="button" class="ghost small" id="toggle-reset-pw-btn">Reset Password</button>
+          <button type="button" class="ghost small" id="logout-btn">Logout</button>
+        </div>
+      </div>
+
+      <div id="reset-password-panel" class="hidden" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e5e5e5;">
+        <h2>Reset Password (Email Authenticated)</h2>
+        <div class="stack">
+          <div class="row">
+            <button type="button" class="ghost" id="request-reset-otp-btn">Send Verification OTP to Email</button>
+          </div>
+          <form id="reset-password-form" class="stack">
+            <input id="reset-current-password" type="password" required placeholder="Current password" />
+            <input id="reset-otp" required pattern="\d{6}" maxlength="6" placeholder="6-digit email OTP" />
+            <input id="reset-new-password" type="password" required minlength="8" placeholder="New password (min 8 chars)" />
+            <button type="submit">Confirm Password Reset</button>
+          </form>
+          <div class="message" id="reset-password-message"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="auth-section" class="card">
+      <div class="tabs">
+        <button type="button" class="ghost tab-btn active" data-tab="login">Login</button>
+        <button type="button" class="ghost tab-btn" data-tab="register">Register</button>
+        <button type="button" class="ghost tab-btn" data-tab="verify">Verify Email</button>
+        <button type="button" class="ghost tab-btn" data-tab="forgot">Forgot Password</button>
+      </div>
+
+      <div id="tab-login">
+        <h2>Sign In (Email + Password + 2FA)</h2>
+        <form id="login-form" class="stack">
+          <input id="login-email" type="email" required placeholder="Email" />
+          <input id="login-password" type="password" required placeholder="Password" />
+          <button type="submit">Continue</button>
+        </form>
+
+        <form id="login-2fa-form" class="stack hidden" style="margin-top: 0.75rem;">
+          <div class="muted">Enter the 6-digit OTP sent to your email to finish logging in.</div>
+          <input id="login-2fa-otp" required pattern="\d{6}" maxlength="6" placeholder="6-digit 2FA OTP" />
+          <div class="row">
+            <button type="submit" style="width: auto;">Verify 2FA & Sign In</button>
+            <button type="button" class="ghost" id="resend-2fa-btn">Resend OTP</button>
+          </div>
+        </form>
+        <div class="message" id="login-message"></div>
+      </div>
+
+      <div id="tab-register" class="hidden">
+        <h2>Create Student Account</h2>
+        <form id="register-form" class="stack">
+          <input id="reg-name" required minlength="2" maxlength="100" placeholder="Full name" />
+          <input id="reg-email" type="email" required placeholder="Email" />
+          <input id="reg-password" type="password" required minlength="8" placeholder="Password (min 8 chars)" />
+          <button type="submit">Register & Send Verification OTP</button>
+        </form>
+        <div class="message" id="register-message"></div>
+      </div>
+
+      <div id="tab-verify" class="hidden">
+        <h2>Verify Email Address</h2>
+        <form id="verify-email-form" class="stack">
+          <input id="verify-email-input" type="email" required placeholder="Email" />
+          <input id="verify-email-otp" required pattern="\d{6}" maxlength="6" placeholder="6-digit verification OTP" />
+          <div class="row">
+            <button type="submit" style="width: auto;">Verify Email</button>
+            <button type="button" class="ghost" id="resend-verify-btn">Resend OTP</button>
+          </div>
+        </form>
+        <div class="message" id="verify-message"></div>
+      </div>
+
+      <div id="tab-forgot" class="hidden">
+        <h2>Forgot Password (Before Login)</h2>
+        <form id="forgot-request-form" class="stack">
+          <input id="forgot-email" type="email" required placeholder="Account email" />
+          <button type="submit">Send Reset Code</button>
+        </form>
+        <form id="forgot-confirm-form" class="stack" style="margin-top: 0.75rem;">
+          <input id="forgot-otp" required pattern="\d{6}" maxlength="6" placeholder="6-digit reset OTP" />
+          <input id="forgot-new-password" type="password" required minlength="8" placeholder="New password (min 8 chars)" />
+          <button type="submit">Reset Password</button>
+        </form>
+        <div class="message" id="forgot-message"></div>
+      </div>
+    </section>
+
+    <section id="student-section" class="card hidden">
+      <h2>My Student Profile</h2>
+      <div id="student-profile-body" class="muted">Loading profile...</div>
+    </section>
+
+    <div id="admin-section" class="hidden">
+      <section>
+        <h2>Add Student</h2>
+        <form id="create-form">
+          <div class="grid">
+            <input id="first_name" required minlength="2" maxlength="50" placeholder="First name" />
+            <input id="last_name" required minlength="2" maxlength="50" placeholder="Last name" />
+            <input id="email" type="email" required minlength="5" maxlength="100" placeholder="Email" />
+            <select id="department" required>
+              <option value="computer_science">Computer Science</option>
+              <option value="engineering">Engineering</option>
+              <option value="business">Business</option>
+              <option value="mathematics">Mathematics</option>
+            </select>
+            <select id="status">
+              <option value="active">Active</option>
+              <option value="graduated">Graduated</option>
+              <option value="suspended">Suspended</option>
+            </select>
+            <button type="submit">Add</button>
+          </div>
+          <div class="message" id="form-message"></div>
+        </form>
+      </section>
+
+      <section>
+        <h2>Students</h2>
+        <div class="toolbar">
+          <input id="filter-search" placeholder="Search name or email..." />
+          <select id="filter-department">
+            <option value="">All Departments</option>
             <option value="computer_science">Computer Science</option>
             <option value="engineering">Engineering</option>
             <option value="business">Business</option>
             <option value="mathematics">Mathematics</option>
           </select>
-          <select id="status">
+          <select id="filter-status">
+            <option value="">All Statuses</option>
             <option value="active">Active</option>
             <option value="graduated">Graduated</option>
             <option value="suspended">Suspended</option>
           </select>
-          <button type="submit">Add</button>
+          <button type="button" class="ghost" id="refresh-btn">Refresh</button>
         </div>
-        <div class="message" id="form-message"></div>
-      </form>
-    </section>
 
-    <section>
-      <h2>Students</h2>
-      <div class="toolbar">
-        <input id="filter-search" placeholder="Search name or email..." />
-        <select id="filter-department">
-          <option value="">All Departments</option>
-          <option value="computer_science">Computer Science</option>
-          <option value="engineering">Engineering</option>
-          <option value="business">Business</option>
-          <option value="mathematics">Mathematics</option>
-        </select>
-        <select id="filter-status">
-          <option value="">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="graduated">Graduated</option>
-          <option value="suspended">Suspended</option>
-        </select>
-        <button type="button" class="ghost" id="refresh-btn">Refresh</button>
-      </div>
-
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Department</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="students-tbody"></tbody>
-        </table>
-      </div>
-    </section>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </div>
 
   <script>
     const API_STORAGE_KEY = "sms_api_base_v2";
+    const TOKEN_STORAGE_KEY = "sms_access_token_v1";
 
     const defaultApiBase = () => {
       const saved = localStorage.getItem(API_STORAGE_KEY);
@@ -181,6 +301,8 @@
     };
 
     let API_BASE = defaultApiBase();
+    let ACCESS_TOKEN = localStorage.getItem(TOKEN_STORAGE_KEY) || "";
+    let PENDING_2FA_TOKEN = "";
 
     const apiInput = document.getElementById("api-base-input");
     const healthPill = document.getElementById("health-pill");
@@ -188,21 +310,56 @@
     const formMsg = document.getElementById("form-message");
     const tbody = document.getElementById("students-tbody");
 
+    const authSection = document.getElementById("auth-section");
+    const sessionBar = document.getElementById("session-bar");
+    const adminSection = document.getElementById("admin-section");
+    const studentSection = document.getElementById("student-section");
+    const resetPwPanel = document.getElementById("reset-password-panel");
+
     apiInput.value = API_BASE;
     apiInput.addEventListener("change", () => {
       API_BASE = apiInput.value.trim().replace(/\/+$/, "");
       apiInput.value = API_BASE;
       localStorage.setItem(API_STORAGE_KEY, API_BASE);
-      formMsg.textContent = "";
       checkHealth();
-      loadStudents();
+      refreshSession();
     });
+
+    function switchTab(name) {
+      for (const btn of document.querySelectorAll(".tab-btn")) {
+        btn.classList.toggle("active", btn.dataset.tab === name);
+      }
+      for (const id of ["login", "register", "verify", "forgot"]) {
+        document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== name);
+      }
+    }
+
+    for (const btn of document.querySelectorAll(".tab-btn")) {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    }
 
     function updateTiming(res) {
       const elapsed = res.headers.get("X-Process-Time");
       if (elapsed) {
         const formatted = elapsed.endsWith("s") ? elapsed : `${elapsed}s`;
         timingPill.textContent = `Time: ${formatted}`;
+      }
+    }
+
+    function authHeaders(extra = {}) {
+      const headers = { ...extra };
+      if (ACCESS_TOKEN) {
+        headers["Authorization"] = `Bearer ${ACCESS_TOKEN}`;
+      }
+      return headers;
+    }
+
+    function saveToken(token) {
+      ACCESS_TOKEN = token || "";
+      if (ACCESS_TOKEN) {
+        localStorage.setItem(TOKEN_STORAGE_KEY, ACCESS_TOKEN);
+      } else {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
       }
     }
 
@@ -225,6 +382,277 @@
       }
     }
 
+    async function refreshSession() {
+      if (!ACCESS_TOKEN) {
+        authSection.classList.remove("hidden");
+        sessionBar.classList.add("hidden");
+        adminSection.classList.add("hidden");
+        studentSection.classList.add("hidden");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/me`, { headers: authHeaders() });
+        updateTiming(res);
+        if (!res.ok) {
+          saveToken("");
+          await refreshSession();
+          return;
+        }
+        const user = await parseJsonSafe(res);
+        authSection.classList.add("hidden");
+        sessionBar.classList.remove("hidden");
+        document.getElementById("session-name").textContent = user.full_name;
+        document.getElementById("session-email").textContent = ` (${user.email})`;
+        document.getElementById("session-role").textContent = user.role;
+        document.getElementById("session-verified").textContent = user.is_verified ? "verified" : "unverified";
+
+        if (user.role === "admin") {
+          adminSection.classList.remove("hidden");
+          studentSection.classList.add("hidden");
+          await loadStudents();
+        } else {
+          adminSection.classList.add("hidden");
+          studentSection.classList.remove("hidden");
+          await loadStudentProfile();
+        }
+      } catch {
+        authSection.classList.remove("hidden");
+        sessionBar.classList.add("hidden");
+      }
+    }
+
+    async function loadStudentProfile() {
+      const target = document.getElementById("student-profile-body");
+      try {
+        const res = await fetch(`${API_BASE}/student/profile`, { headers: authHeaders() });
+        updateTiming(res);
+        const data = await parseJsonSafe(res);
+        if (!res.ok) {
+          target.textContent = data.detail || "Unable to load profile";
+          return;
+        }
+        target.textContent = `Signed in as ${data.full_name} (${data.email}) — role: ${data.role}, verified: ${data.is_verified}`;
+      } catch (err) {
+        target.textContent = err.message;
+      }
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      saveToken("");
+      PENDING_2FA_TOKEN = "";
+      document.getElementById("login-2fa-form").classList.add("hidden");
+      resetPwPanel.classList.add("hidden");
+      refreshSession();
+    });
+
+    document.getElementById("toggle-reset-pw-btn").addEventListener("click", () => {
+      resetPwPanel.classList.toggle("hidden");
+    });
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("login-message");
+      msg.textContent = "";
+      const payload = {
+        email: document.getElementById("login-email").value.trim(),
+        password: document.getElementById("login-password").value,
+      };
+      try {
+        const res = await fetch(`${API_BASE}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        updateTiming(res);
+        const data = await parseJsonSafe(res);
+        if (!res.ok) {
+          msg.textContent = data.detail || "Login failed";
+          return;
+        }
+        if (data.requires_2fa) {
+          PENDING_2FA_TOKEN = data.challenge_token;
+          document.getElementById("login-2fa-form").classList.remove("hidden");
+          msg.textContent = data.message;
+          return;
+        }
+        saveToken(data.access_token);
+        await refreshSession();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
+
+    document.getElementById("login-2fa-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("login-message");
+      msg.textContent = "";
+      try {
+        const res = await fetch(`${API_BASE}/auth/login/verify-otp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            challenge_token: PENDING_2FA_TOKEN,
+            otp: document.getElementById("login-2fa-otp").value.trim(),
+          }),
+        });
+        updateTiming(res);
+        const data = await parseJsonSafe(res);
+        if (!res.ok) {
+          msg.textContent = data.detail || "2FA verification failed";
+          return;
+        }
+        PENDING_2FA_TOKEN = "";
+        e.target.reset();
+        e.target.classList.add("hidden");
+        saveToken(data.access_token);
+        await refreshSession();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
+
+    document.getElementById("resend-2fa-btn").addEventListener("click", async () => {
+      const msg = document.getElementById("login-message");
+      if (!PENDING_2FA_TOKEN) return;
+      const res = await fetch(`${API_BASE}/auth/login/resend-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challenge_token: PENDING_2FA_TOKEN }),
+      });
+      updateTiming(res);
+      const data = await parseJsonSafe(res);
+      msg.textContent = data.message || data.detail || "Done";
+    });
+
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("register-message");
+      msg.textContent = "";
+      const emailVal = document.getElementById("reg-email").value.trim();
+      const res = await fetch(`${API_BASE}/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: document.getElementById("reg-name").value.trim(),
+          email: emailVal,
+          password: document.getElementById("reg-password").value,
+        }),
+      });
+      updateTiming(res);
+      const data = await parseJsonSafe(res);
+      if (!res.ok) {
+        msg.textContent = data.detail ? JSON.stringify(data.detail) : "Registration failed";
+        return;
+      }
+      e.target.reset();
+      document.getElementById("verify-email-input").value = data.user.email;
+      document.getElementById("verify-message").textContent = data.message;
+      switchTab("verify");
+    });
+
+    document.getElementById("verify-email-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("verify-message");
+      const res = await fetch(`${API_BASE}/auth/verify-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("verify-email-input").value.trim(),
+          otp: document.getElementById("verify-email-otp").value.trim(),
+        }),
+      });
+      updateTiming(res);
+      const data = await parseJsonSafe(res);
+      msg.textContent = data.message || data.detail || "Done";
+      if (res.ok) {
+        e.target.reset();
+      }
+    });
+
+    document.getElementById("resend-verify-btn").addEventListener("click", async () => {
+      const msg = document.getElementById("verify-message");
+      const email = document.getElementById("verify-email-input").value.trim();
+      if (!email) {
+        msg.textContent = "Enter your email first.";
+        return;
+      }
+      const res = await fetch(`${API_BASE}/auth/resend-verification`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      updateTiming(res);
+      const data = await parseJsonSafe(res);
+      msg.textContent = data.message || data.detail || "Done";
+    });
+
+    document.getElementById("forgot-request-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("forgot-message");
+      const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: document.getElementById("forgot-email").value.trim() }),
+      });
+      updateTiming(res);
+      const data = await parseJsonSafe(res);
+      msg.textContent = data.message || data.detail || "Done";
+    });
+
+    document.getElementById("forgot-confirm-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("forgot-message");
+      const res = await fetch(`${API_BASE}/auth/forgot-password/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("forgot-email").value.trim(),
+          otp: document.getElementById("forgot-otp").value.trim(),
+          new_password: document.getElementById("forgot-new-password").value,
+        }),
+      });
+      updateTiming(res);
+      const data = await parseJsonSafe(res);
+      msg.textContent = data.message || data.detail || "Done";
+      if (res.ok) e.target.reset();
+    });
+
+    document.getElementById("request-reset-otp-btn").addEventListener("click", async () => {
+      const msg = document.getElementById("reset-password-message");
+      const res = await fetch(`${API_BASE}/auth/reset-password/request-otp`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      updateTiming(res);
+      const data = await parseJsonSafe(res);
+      msg.textContent = data.message || data.detail || "Done";
+    });
+
+    document.getElementById("reset-password-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("reset-password-message");
+      const currentPassword = document.getElementById("reset-current-password").value;
+      const res = await fetch(`${API_BASE}/auth/reset-password/confirm`, {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          current_password: currentPassword,
+          otp: document.getElementById("reset-otp").value.trim(),
+          new_password: document.getElementById("reset-new-password").value,
+        }),
+      });
+      updateTiming(res);
+      const data = await parseJsonSafe(res);
+      if (!res.ok) {
+        msg.textContent = data.detail || "Password reset failed";
+        return;
+      }
+      saveToken(data.access_token);
+      e.target.reset();
+      msg.textContent = "Password updated and session refreshed.";
+    });
+
     async function loadStudents() {
       try {
         const params = new URLSearchParams();
@@ -237,9 +665,16 @@
         if (status) params.set("status", status);
 
         const query = params.toString() ? `?${params.toString()}` : "";
-        const res = await fetch(`${API_BASE}/students${query}`);
+        const res = await fetch(`${API_BASE}/students${query}`, {
+          headers: authHeaders(),
+        });
         updateTiming(res);
         const students = await parseJsonSafe(res);
+        if (!res.ok) {
+          formMsg.textContent = students.detail || "Unable to load students";
+          renderStudents([]);
+          return;
+        }
         renderStudents(students);
       } catch (error) {
         formMsg.textContent = error.message;
@@ -301,7 +736,7 @@
     async function updateStatus(id, status) {
       const res = await fetch(`${API_BASE}/students/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ status }),
       });
       updateTiming(res);
@@ -309,7 +744,10 @@
     }
 
     async function deleteStudent(id) {
-      const res = await fetch(`${API_BASE}/students/${id}`, { method: "DELETE" });
+      const res = await fetch(`${API_BASE}/students/${id}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
       updateTiming(res);
       await loadStudents();
     }
@@ -329,7 +767,7 @@
       try {
         const res = await fetch(`${API_BASE}/students`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify(payload),
         });
         updateTiming(res);
@@ -351,8 +789,10 @@
     document.getElementById("filter-department").addEventListener("change", loadStudents);
     document.getElementById("filter-status").addEventListener("change", loadStudents);
 
-    checkHealth();
-    loadStudents();
+    (async function init() {
+      await checkHealth();
+      await refreshSession();
+    })();
   </script>
 </body>
 </html>
