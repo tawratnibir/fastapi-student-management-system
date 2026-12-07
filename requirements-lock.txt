@@ -1,7 +1,10 @@
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==25.1.0
 certifi==2026.11.20
+cffi==2.0.0
 click==8.5.1
 fastapi==0.165.0
 h11==0.16.0
@@ -11,6 +14,11 @@ idna==3.20
 opentelemetry-api==1.45.2
 pydantic==2.14.4
 pydantic-core==2.50.5
+pwdlib==0.4.2
+pycparser==2.23
+PyJWT==2.15.1
+python-dotenv==1.2.4
+python-multipart==0.0.34
 starlette==1.10.0
 typing-extensions==4.16.0
 typing-inspection==0.4.5

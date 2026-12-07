@@ -18,3 +18,7 @@ __pycache__/
 # Logs & local screenshots
 *.log
 image*.png
+
+# Runtime auth/OTP state
+data/users.json
+data/otps.json
