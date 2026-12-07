@@ -14,5 +14,13 @@
         "email": "srahmanrahi480@gmail.com",
         "department": "computer_science",
         "status": "active"
+    },
+    {
+        "id": "d9f48814-ff5e-4d4a-907a-65470d9f4740",
+        "first_name": "Tawrat",
+        "last_name": "Nibir",
+        "email": "ausbc@gmail.com",
+        "department": "computer_science",
+        "status": "active"
     }
 ]
