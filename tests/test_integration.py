@@ -697,6 +697,45 @@ class TestStudentAPIIntegration(unittest.TestCase):
         self.assertNotIn("boom", res.text)
         mock_log.assert_called_once()
 
+    def test_logout_revokes_active_jwt_and_allows_relogin(self):
+        self._register_and_verify_student(
+            email="logout@example.com",
+            full_name="Logout User",
+            password="logout-password-123",
+        )
+        token = self._login_with_2fa("logout@example.com", "logout-password-123")
+        headers = {"Authorization": f"Bearer {token}"}
+
+        unauth = TestClient(app).post("/api/v1/auth/logout")
+        self.assertEqual(unauth.status_code, 401)
+
+        logout_res = self.client.post("/api/v1/auth/logout", headers=headers)
+        self.assertEqual(logout_res.status_code, 200)
+        self.assertEqual(
+            logout_res.json(), {"message": "Logged out successfully."}
+        )
+
+        # Revoked token can no longer access protected routes or log out again
+        self.assertEqual(
+            self.client.get("/api/v1/auth/me", headers=headers).status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.post("/api/v1/auth/logout", headers=headers).status_code,
+            401,
+        )
+
+        # Logging in again issues a working token with the incremented token_version
+        fresh_token = self._login_with_2fa(
+            "logout@example.com", "logout-password-123"
+        )
+        me = self.client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {fresh_token}"},
+        )
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.json()["email"], "logout@example.com")
+
 
 if __name__ == "__main__":
     unittest.main()

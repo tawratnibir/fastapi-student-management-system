@@ -366,6 +366,23 @@ def confirm_reset_password(
     return Token(access_token=create_access_token(updated_user))
 
 
+@router.post("/logout", response_model=MessageResponse)
+def logout(
+    current_user: Annotated[UserInDB, Depends(get_current_user)],
+) -> MessageResponse:
+    """Revoke active tokens for the authenticated user by incrementing token_version."""
+    updated = update_user(
+        current_user.id,
+        {"token_version": current_user.token_version + 1},
+    )
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User account not found",
+        )
+    return MessageResponse(message="Logged out successfully.")
+
+
 @router.get("/me", response_model=UserOut)
 def read_current_user(
     current_user: Annotated[UserInDB, Depends(get_current_user)],

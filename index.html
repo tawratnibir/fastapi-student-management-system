@@ -438,12 +438,23 @@
       }
     }
 
-    document.getElementById("logout-btn").addEventListener("click", () => {
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      if (ACCESS_TOKEN) {
+        try {
+          const res = await fetch(`${API_BASE}/auth/logout`, {
+            method: "POST",
+            headers: authHeaders(),
+          });
+          updateTiming(res);
+        } catch {
+          // Always clear local session state even if the API is unreachable.
+        }
+      }
       saveToken("");
       PENDING_2FA_TOKEN = "";
       document.getElementById("login-2fa-form").classList.add("hidden");
       resetPwPanel.classList.add("hidden");
-      refreshSession();
+      await refreshSession();
     });
 
     document.getElementById("toggle-reset-pw-btn").addEventListener("click", () => {
