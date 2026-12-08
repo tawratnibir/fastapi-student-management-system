@@ -8,12 +8,14 @@ from fastapi.responses import FileResponse
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+from app.errors import register_exception_handlers
 from app.middleware.timing import timing_middleware
 from app.routes.auth import router as auth_router
 from app.routes.student import router as student_router
 from app.routes.students import router as students_router
 
 app = FastAPI(title="Student Management API", version="0.1.0")
+register_exception_handlers(app)
 
 app.middleware("http")(timing_middleware)
 

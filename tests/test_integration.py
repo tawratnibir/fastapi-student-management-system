@@ -640,6 +640,63 @@ class TestStudentAPIIntegration(unittest.TestCase):
         missing = self.client.delete("/api/v1/students/non-existent-id")
         self.assertEqual(missing.status_code, 404)
 
+    def test_global_exception_handlers_format_errors_and_catch_unexpected(self):
+        # HTTPException keeps top-level detail, headers, and structured error envelope
+        unauth = TestClient(app).get("/api/v1/students")
+        self.assertEqual(unauth.status_code, 401)
+        self.assertEqual(unauth.headers.get("www-authenticate"), "Bearer")
+        unauth_body = unauth.json()
+        self.assertEqual(unauth_body["detail"], "Could not validate credentials")
+        self.assertEqual(
+            unauth_body["error"],
+            {
+                "code": "http_error",
+                "status_code": 401,
+                "path": "/api/v1/students",
+            },
+        )
+
+        # RequestValidationError returns 422 with structured validation envelope
+        invalid = self.client.post("/api/v1/students", json={})
+        self.assertEqual(invalid.status_code, 422)
+        invalid_body = invalid.json()
+        self.assertIsInstance(invalid_body["detail"], list)
+        self.assertEqual(
+            invalid_body["error"],
+            {
+                "code": "validation_error",
+                "status_code": 422,
+                "path": "/api/v1/students",
+            },
+        )
+
+        # Unhandled internal exception returns safe 500 JSON without leaking internals
+        with (
+            patch("app.routes.students.load_data", side_effect=RuntimeError("boom")),
+            patch("app.errors.logger.exception") as mock_log,
+        ):
+            crash_client = TestClient(
+                app,
+                headers=self.client.headers,
+                raise_server_exceptions=False,
+            )
+            res = crash_client.get("/api/v1/students")
+
+        self.assertEqual(res.status_code, 500)
+        self.assertEqual(
+            res.json(),
+            {
+                "detail": "Internal server error",
+                "error": {
+                    "code": "internal_server_error",
+                    "status_code": 500,
+                    "path": "/api/v1/students",
+                },
+            },
+        )
+        self.assertNotIn("boom", res.text)
+        mock_log.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
